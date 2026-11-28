@@ -1,6 +1,5 @@
 import mlflow
 import mlflow.pytorch
-import torch
 import numpy as np
 from datasets import load_dataset
 from transformers import (
@@ -11,8 +10,19 @@ from transformers import (
     DataCollatorWithPadding,
 )
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
-from src.core.config import settings
+from src.core.config import (
+    MLFLOW_TRACKING_URI,
+    MLFLOW_EXPERIMENT_NAME,
+    BASE_MODEL,
+    MODEL_NAME,
+    MODEL_DIR,
+    BATCH_SIZE,
+    LEARNING_RATE,
+    EPOCHS,
+    MAX_LENGTH,
+)
 from src.core.logging import logger
+
 
 def compute_metrics(eval_pred):
     logits, labels = eval_pred
@@ -26,23 +36,22 @@ def compute_metrics(eval_pred):
         'recall': recall
     }
 
+
 def train_model():
-    # Set up MLflow
-    mlflow.set_tracking_uri(settings.MLFLOW_TRACKING_URI)
-    mlflow.set_experiment(settings.MLFLOW_EXPERIMENT_NAME)
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    mlflow.set_experiment(MLFLOW_EXPERIMENT_NAME)
 
     logger.info("Loading dataset...")
-    # Using a small subset for demonstration
-    dataset = load_dataset("imdb")
-    train_dataset = dataset["train"].shuffle(seed=42).select(range(1000))  # Small sample
-    test_dataset = dataset["test"].shuffle(seed=42).select(range(200))    # Small sample
+    dataset = load_dataset("stanfordnlp/imdb")
+    train_dataset = dataset["train"].shuffle(seed=42).select(range(5000))
+    test_dataset = dataset["test"].shuffle(seed=42).select(range(1000))
 
-    logger.info(f"Loading tokenizer and model: {settings.BASE_MODEL}")
-    tokenizer = AutoTokenizer.from_pretrained(settings.BASE_MODEL)
-    model = AutoModelForSequenceClassification.from_pretrained(settings.BASE_MODEL, num_labels=2)
+    logger.info(f"Loading tokenizer and model: {BASE_MODEL}")
+    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
+    model = AutoModelForSequenceClassification.from_pretrained(BASE_MODEL, num_labels=2)
 
     def tokenize_function(examples):
-        return tokenizer(examples["text"], padding="max_length", truncation=True, max_length=settings.MAX_LENGTH)
+        return tokenizer(examples["text"], padding="max_length", truncation=True, max_length=MAX_LENGTH)
 
     logger.info("Tokenizing datasets...")
     tokenized_train = train_dataset.map(tokenize_function, batched=True)
@@ -52,16 +61,15 @@ def train_model():
 
     training_args = TrainingArguments(
         output_dir="./results",
-        learning_rate=settings.LEARNING_RATE,
-        per_device_train_batch_size=settings.BATCH_SIZE,
-        per_device_eval_batch_size=settings.BATCH_SIZE,
-        num_train_epochs=settings.EPOCHS,
+        learning_rate=LEARNING_RATE,
+        per_device_train_batch_size=BATCH_SIZE,
+        per_device_eval_batch_size=BATCH_SIZE,
+        num_train_epochs=EPOCHS,
         weight_decay=0.01,
         eval_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
-        logging_dir="./logs",
-        report_to="none",  # We'll use MLflow manually
+        report_to="none",
     )
 
     trainer = Trainer(
@@ -76,21 +84,19 @@ def train_model():
 
     with mlflow.start_run() as run:
         logger.info("Starting training...")
-        # Log parameters
         mlflow.log_params({
-            "base_model": settings.BASE_MODEL,
-            "learning_rate": settings.LEARNING_RATE,
-            "batch_size": settings.BATCH_SIZE,
-            "epochs": settings.EPOCHS,
-            "max_length": settings.MAX_LENGTH
+            "base_model": BASE_MODEL,
+            "learning_rate": LEARNING_RATE,
+            "batch_size": BATCH_SIZE,
+            "epochs": EPOCHS,
+            "max_length": MAX_LENGTH
         })
 
         trainer.train()
 
         logger.info("Evaluating model...")
         eval_results = trainer.evaluate()
-        
-        # Log metrics
+
         mlflow.log_metrics({
             "eval_loss": eval_results["eval_loss"],
             "eval_accuracy": eval_results["eval_accuracy"],
@@ -99,21 +105,21 @@ def train_model():
             "eval_recall": eval_results["eval_recall"]
         })
 
-        # Save model and tokenizer
         logger.info("Saving model and tokenizer...")
-        model_path = settings.MODEL_DIR / settings.MODEL_NAME
+        model_path = MODEL_DIR / MODEL_NAME
         model.save_pretrained(model_path)
         tokenizer.save_pretrained(model_path)
 
-        # Log model to MLflow registry
         mlflow.pytorch.log_model(
             pytorch_model=model,
             artifact_path="model",
-            registered_model_name=settings.MODEL_NAME
+            registered_model_name=MODEL_NAME,
+            serialization_format="pickle"
         )
-        
+
         logger.info(f"Run ID: {run.info.run_id}")
         logger.info(f"Model saved to {model_path} and logged to MLflow.")
+
 
 if __name__ == "__main__":
     train_model()

@@ -1,33 +1,31 @@
-import pytest
+import pytest  # noqa: F401
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 from src.api.main import app
 
 client = TestClient(app)
+
 
 def test_health_endpoint():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "healthy", "version": "1.0.0"}
 
-def test_predict_endpoint_valid_input():
-    # We'll use a mock if we wanted to avoid loading the model, 
-    # but for a small integration test, we can use the default.
+
+@patch("src.api.main.predictor")
+def test_predict_endpoint_valid_input(mock_predictor):
+    mock_predictor.predict.return_value = {"sentiment": "POSITIVE", "confidence": 0.95}
+
     test_text = "I absolutely love this movie!"
-    response = client.post(
-        "/api/v1/predict",
-        json={"text": test_text}
-    )
+    response = client.post("/api/v1/predict", json={"text": test_text})
+
     assert response.status_code == 200
     data = response.json()
-    assert "sentiment" in data
-    assert "confidence" in data
-    assert data["sentiment"] in ["POSITIVE", "NEGATIVE"]
-    assert 0 <= data["confidence"] <= 1
+    assert data["sentiment"] == "POSITIVE"
+    assert data["confidence"] == 0.95
+    mock_predictor.predict.assert_called_once_with(test_text)
+
 
 def test_predict_endpoint_invalid_input():
-    # Test with empty string
-    response = client.post(
-        "/api/v1/predict",
-        json={"text": ""}
-    )
-    assert response.status_code == 422  # Pydantic validation error
+    response = client.post("/api/v1/predict", json={"text": ""})
+    assert response.status_code == 422

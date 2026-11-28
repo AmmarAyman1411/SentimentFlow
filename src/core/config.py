@@ -1,26 +1,17 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+import os
 from pathlib import Path
 
-class Settings(BaseSettings):
-    # Project Paths
-    PROJECT_ROOT: Path = Path(__file__).parent.parent.parent
-    MODEL_DIR: Path = PROJECT_ROOT / "models"
-    DATA_DIR: Path = PROJECT_ROOT / "data"
+PROJECT_ROOT = Path(__file__).parent.parent.parent
+MODEL_DIR = PROJECT_ROOT / "models"
+DATA_DIR = PROJECT_ROOT / "data"
 
-    # MLflow Config
-    MLFLOW_TRACKING_URI: str = "sqlite:///mlflow.db"
-    MLFLOW_EXPERIMENT_NAME: str = "Sentiment-Analysis-DistilBERT"
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+MLFLOW_EXPERIMENT_NAME = "Sentiment-Analysis-DistilBERT"
 
-    # Model Config
-    BASE_MODEL: str = "distilbert-base-uncased"
-    MODEL_NAME: str = "sentiment-distilbert"
-    
-    # Training Hyperparameters
-    BATCH_SIZE: int = 16
-    LEARNING_RATE: float = 2e-5
-    EPOCHS: int = 1
-    MAX_LENGTH: int = 128
+BASE_MODEL = "distilbert-base-uncased"
+MODEL_NAME = "sentiment-distilbert"
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-settings = Settings()
+BATCH_SIZE = 16
+LEARNING_RATE = 2e-5
+EPOCHS = 3
+MAX_LENGTH = 128
