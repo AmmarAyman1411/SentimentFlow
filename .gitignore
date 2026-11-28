@@ -28,7 +28,7 @@ ENV/
 
 # Project Specific
 data/
-models/
+/models/
 logs/
 results/
 mlflow.db
