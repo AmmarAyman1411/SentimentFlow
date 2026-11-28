@@ -28,7 +28,7 @@ jobs:
         
     - name: Test with Pytest
       run: |
-        pytest tests/ --cov=src --cov-report=term-missing
+        PYTHONPATH=. pytest tests/ --cov=src --cov-report=term-missing
 
   docker-build:
     needs: lint-and-test
