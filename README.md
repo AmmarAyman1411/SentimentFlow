@@ -1,6 +1,6 @@
-# 🔁 SentimentFlow — Self-Improving Sentiment Analysis API
+# 🔁 SentimentFlow — Sentiment Analysis API
 
-A production-grade MLOps project demonstrating a complete end-to-end Sentiment Analysis pipeline. Built with **DistilBERT**, **FastAPI**, **MLflow**, and **Docker**. Fine-tuned on IMDB (5000 samples, 3 epochs, 84.2% accuracy). Includes structured logging, automated CI/CD, and a feedback loop design for continuous model improvement.
+A production-grade MLOps project demonstrating a complete end-to-end Sentiment Analysis pipeline. Built with **DistilBERT**, **FastAPI**, **MLflow**, and **Docker**. Fine-tuned on IMDB (5000 samples, 3 epochs, 84.2% accuracy). Includes structured logging, automated CI/CD, and Docker deployment.
 
 ## 🛠️ Tech Stack
 - **NLP**: [HuggingFace Transformers](https://huggingface.co/docs/transformers/index) (DistilBERT, fine-tuned on IMDB)
